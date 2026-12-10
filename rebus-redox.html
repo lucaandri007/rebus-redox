@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebus: Reacții redox</title>
+<meta name="claude:search" content="Rebus interactiv de chimie pentru clasa a IX-a, cu cuvântul ascuns pe verticală REACȚII REDOX. Jucătorul citește întrebările, completează literele în grilă, verifică răspunsurile și poate cere indicii. Grilă albă cu coloana cheie galbenă, ca un careu de revistă de rebus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vesel, de clasă, ca o fișă de lucru bine făcută
+   IDEA: careul unei reviste de rebus, cu coloana cheie ca pe tablă
+   PICTURE: grila însăși, mare, sus; coloana REACȚII REDOX în galben
+   COLOUR and TYPE: alb, cerneală, albastru electric (electroni), galben cheie; Sora
+   LAYOUT: grilă stânga + întrebări dreapta pe ecran lat, una sub alta pe telefon */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1220);--ink:light-dark(#121420,#eef0fa);--mut:light-dark(#5b6075,#9aa0b8);--line:light-dark(#d9dce8,#2a2f48);--blue:light-dark(#2346ff,#6f86ff);--row:light-dark(#e6ebff,#1d2550);--key:#ffd400;--keyink:#121420;--bad:light-dark(#e5263f,#ff5a6e);--ok:light-dark(#0f8a5f,#3fd49a);--cell:light-dark(#fff,#161a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+header p{margin:0;color:var(--mut);max-width:62ch}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-weight:600}
+.stats span{white-space:nowrap}
+.stats b{color:var(--blue)}
+</style>
+<div class="band wrap">
+<header>
+<h1>Rebus: reacții redox</h1>
+<p>Chimie, clasa a IX-a. Completează cele 12 cuvinte; pe coloana galbenă apare cuvântul ascuns.</p>
+<div class="stats"><span>Timp: <b id="tm">0:00</b></span><span>Cuvinte corecte: <b id="pr">0 / 12</b></span></div>
+</header>
+</div>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:start}
+@media(min-width:1000px){.main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.board{container-type:inline-size}
+.cur-clue{display:flex;gap:10px;align-items:center;background:var(--blue);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px;min-height:72px}
+.cur-clue .n{font-weight:800;font-size:26px;flex:none;width:40px;text-align:center}
+.cur-clue p{margin:0;flex:1;font-size:15px}
+.cur-clue button{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-size:20px}
+.grid{--c:min(40px,calc((100cqi - 21*3px)/22));display:grid;grid-template-columns:repeat(22,var(--c));gap:3px;justify-content:center;user-select:none;-webkit-user-select:none}
+.c{width:var(--c);aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:calc(var(--c)*.56);border-radius:calc(var(--c)*.16)}
+.l{background:var(--cell);border:1.5px solid var(--line);cursor:pointer;transition:background .15s,transform .15s}
+.l.key{background:var(--key);color:var(--keyink);border-color:#e0b800}
+.l.row{background:var(--row);border-color:var(--blue)}
+.l.row.key{background:#ffe866}
+.l.cur{background:var(--blue);color:#fff;border-color:var(--blue);transform:scale(1.08)}
+.l.bad{color:var(--bad);border-color:var(--bad)}
+.l.cur.bad{color:#fff;background:var(--bad)}
+.l.rev{text-decoration:underline dotted;text-underline-offset:3px}
+.l.done{border-color:var(--ok)}
+.num{color:var(--mut);font-weight:600;font-size:calc(var(--c)*.42);cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;justify-content:center}
+.tools button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--cell);color:var(--ink);font-weight:600}
+.tools button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools button.warn{border-color:var(--bad);color:var(--bad)}
+#kb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}
+.msg{text-align:center;margin-top:12px;min-height:24px;font-weight:600;color:var(--mut)}
+</style>
+<div class="band wrap" style="padding-top:0">
+<div class="main">
+<section class="board" aria-label="Grila rebusului">
+<div class="cur-clue"><button id="pv" aria-label="Întrebarea anterioară">‹</button><span class="n" id="cn">1</span><p id="cq"></p><button id="nx" aria-label="Întrebarea următoare">›</button></div>
+<div class="grid" id="g"></div>
+<div class="tools">
+<button class="pri" id="bChk">Verifică</button>
+<button id="bHint">Arată o literă</button>
+<button id="bWord">Arată cuvântul</button>
+<button id="bReset" class="warn">Șterge tot</button>
+</div>
+<div class="msg" id="msg">Apasă pe un rând și scrie. Merg și literele cu diacritice.</div>
+<input id="kb" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Tastează litera">
+</section>
+
+<style>
+.clues h2{font-size:22px;margin:0 0 10px;font-weight:800}
+.clues ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.clues button{width:100%;display:flex;gap:12px;text-align:left;background:none;border:1.5px solid transparent;border-radius:12px;padding:10px 12px;color:var(--ink);font-size:15px;line-height:1.45}
+.clues button:hover{background:var(--row)}
+.clues button.on{border-color:var(--blue);background:var(--row)}
+.clues .k{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;background:var(--line);font-size:14px}
+.clues .solved .k{background:var(--ok);color:#fff}
+.clues .ans{display:block;font-weight:800;color:var(--ok);letter-spacing:.04em;margin-top:2px}
+</style>
+<aside class="clues">
+<h2>Întrebări</h2>
+<ol id="cl"></ol>
+</aside>
+</div>
+</div>
+
+<style>
+.win{position:fixed;inset:0;background:rgba(10,12,25,.6);display:none;place-items:center;padding:16px;z-index:5}
+.win.show{display:grid}
+.card{background:var(--bg);color:var(--ink);border-radius:20px;padding:28px;max-width:440px;width:100%;text-align:center;animation:pop .4s ease}
+.card h2{font-size:32px;line-height:1.05;margin:0 0 10px}
+.card .word{display:inline-block;background:var(--key);color:var(--keyink);font-weight:800;font-size:clamp(22px,6vw,30px);padding:6px 14px;border-radius:10px;margin:8px 0 14px}
+.card button{min-height:44px;padding:0 20px;border-radius:12px;border:0;background:var(--blue);color:#fff;font-weight:600}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+</style>
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
+<div class="card">
+<h2 id="wt">Felicitări!</h2>
+<p style="margin:0">Ai rezolvat rebusul. Cuvântul ascuns:</p>
+<div class="word">REACȚII REDOX</div>
+<p id="wtime" style="margin:0 0 18px;color:var(--mut)"></p>
+<button id="wClose">Închide</button>
+</div>
+</div>
+
+<script>
+{
+const W=[
+{a:'REDUCERE',d:'REDUCERE',k:0,q:'Procesul în care o specie chimică acceptă electroni, iar numărul de oxidare scade.'},
+{a:'REVERSIBILA',d:'REVERSIBILĂ',k:1,q:'Reacția care poate decurge în ambele sensuri (direct și invers) se numește reacție …'},
+{a:'RAPIDA',d:'RAPIDĂ',k:1,q:'După viteză, o reacție care are loc într-un timp foarte scurt (de exemplu, o explozie) este o reacție …'},
+{a:'COVALENTA',d:'COVALENTĂ',k:0,q:'Legătura chimică formată prin punerea în comun a unor perechi de electroni.'},
+{a:'ELECTRONI',d:'ELECTRONI',k:4,q:'Particulele transferate de la reducător la oxidant într-o reacție redox.'},
+{a:'IREVERSIBILA',d:'IREVERSIBILĂ',k:0,q:'Reacția care decurge într-un singur sens, până la consumarea reactanților, este o reacție …'},
+{a:'PILA',d:'PILĂ',k:1,q:'Dispozitiv în care energia chimică a unei reacții redox se transformă în energie electrică (de exemplu, Daniell).'},
+{a:'ELECTROLITI',d:'ELECTROLIȚI',k:5,q:'Substanțe care, în soluție apoasă sau în topitură, conduc curentul electric prin intermediul ionilor.'},
+{a:'VALENTA',d:'VALENȚĂ',k:3,q:'Capacitatea de combinare a unui atom, adică numărul de legături pe care le poate forma.'},
+{a:'ENDOTERME',d:'ENDOTERME',k:2,q:'Reacțiile care au loc cu absorbție de căldură din mediu se numesc reacții …'},
+{a:'CATALIZATOR',d:'CATALIZATOR',k:9,q:'Substanță care mărește viteza unei reacții chimice și se regăsește neschimbată la final.'},
+{a:'OXIDARE',d:'OXIDARE',k:1,q:'Procesul în care o specie chimică cedează electroni, iar numărul de oxidare crește.'}];
+const K=10,COLS=22,SK='rebus-redox-v1';
+const $=id=>document.getElementById(id);
+const g=$('g'),kb=$('kb');
+let val=W.map(w=>Array(w.a.length).fill('')),rev=W.map(w=>Array(w.a.length).fill(false)),bad=W.map(w=>Array(w.a.length).fill(false));
+let cur={r:0,i:0},secs=0,started=false,won=false,tick=null;
+try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&s.val&&s.val.length===W.length){val=s.val;rev=s.rev||rev;secs=s.secs||0;won=!!s.won}}catch(e){}
+const save=()=>{try{localStorage.setItem(SK,JSON.stringify({val,rev,secs,won}))}catch(e){}};
+const start=r=>K-W[r].k;
+const solved=r=>val[r].join('')===W[r].a;
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+
+let html='';
+W.forEach((w,r)=>{const s=start(r);for(let c=0;c<COLS;c++){
+ if(c===s-1)html+=`<div class="c num" data-r="${r}" data-i="0">${r+1}</div>`;
+ else if(c>=s&&c<s+w.a.length){const i=c-s;html+=`<div class="c l${c===K?' key':''}" id="c${r}_${i}" data-r="${r}" data-i="${i}"></div>`}
+ else html+='<div class="c"></div>'}});
+g.innerHTML=html;
+$('cl').innerHTML=W.map((w,r)=>`<li><button id="q${r}" data-r="${r}"><span class="k">${r+1}</span><span>${w.q}<span class="ans" id="a${r}"></span></span></button></li>`).join('');
+
+const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+function draw(){
+ let n=0;
+ W.forEach((w,r)=>{const ok=solved(r);if(ok)n++;
+  for(let i=0;i<w.a.length;i++){const el=$(`c${r}_${i}`);el.textContent=val[r][i];
+   el.classList.toggle('row',r===cur.r);el.classList.toggle('cur',r===cur.r&&i===cur.i);
+   el.classList.toggle('bad',bad[r][i]);el.classList.toggle('rev',rev[r][i]);el.classList.toggle('done',ok)}
+  const b=$('q'+r);b.classList.toggle('on',r===cur.r);b.parentElement.classList.toggle('solved',ok);$('a'+r).textContent=ok?w.d:''});
+ $('cn').textContent=cur.r+1;$('cq').textContent=W[cur.r].q;$('pr').textContent=n+' / 12';$('tm').textContent=fmt(secs);
+ if(n===W.length&&!won){won=true;stop();$('wtime').textContent='Timp: '+fmt(secs);$('win').classList.add('show');$('wClose').focus()}
+ save()}
+function go(){if(!started&&!won){started=true;tick=setInterval(()=>{secs++;$('tm').textContent=fmt(secs);if(secs%5===0)save()},1000)}}
+function stop(){clearInterval(tick);started=false}
+function sel(r,i){cur={r:(r+W.length)%W.length,i:0};cur.i=Math.max(0,Math.min(i,W[cur.r].a.length-1));draw();focusKb()}
+function focusKb(){try{kb.focus({preventScroll:true})}catch(e){}}
+function firstEmpty(r){const i=val[r].indexOf('');return i<0?0:i}
+function put(ch){if(won)return;go();const{r,i}=cur;val[r][i]=ch;bad[r][i]=false;
+ if(i<W[r].a.length-1)cur.i++;else if(solved(r)&&r<W.length-1){cur={r:r+1,i:firstEmpty(r+1)}}
+ setMsg('');draw()}
+function setMsg(t){$('msg').textContent=t}
+
+g.addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(!t)return;const r=+t.dataset.r,i=+t.dataset.i;
+ if(t.classList.contains('num'))sel(r,firstEmpty(r));else sel(r,i)});
+$('cl').addEventListener('click',e=>{const t=e.target.closest('button');if(t){const r=+t.dataset.r;sel(r,firstEmpty(r));if(innerWidth<1000)g.scrollIntoView({behavior:'smooth',block:'center'})}});
+$('pv').onclick=()=>sel(cur.r-1,firstEmpty((cur.r-1+W.length)%W.length));
+$('nx').onclick=()=>sel(cur.r+1,firstEmpty((cur.r+1)%W.length));
+kb.addEventListener('input',()=>{const s=norm(kb.value);kb.value='';for(const ch of s)put(ch)});
+kb.addEventListener('keydown',e=>{const{r,i}=cur;
+ if(e.key==='Backspace'){e.preventDefault();if(won)return;if(val[r][i])val[r][i]='';else if(i>0){cur.i--;val[r][cur.i]=''}bad[r][cur.i]=false;draw()}
+ else if(e.key==='Delete'){e.preventDefault();if(!won){val[r][i]='';draw()}}
+ else if(e.key==='ArrowLeft'){e.preventDefault();if(i>0){cur.i--;draw()}}
+ else if(e.key==='ArrowRight'){e.preventDefault();if(i<W[r].a.length-1){cur.i++;draw()}}
+ else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const nr=(r+(e.key==='ArrowUp'?-1:1)+W.length)%W.length;
+  const col=start(r)+i;sel(nr,col-start(nr))}
+ else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();const nr=(r+(e.shiftKey?-1:1)+W.length)%W.length;sel(nr,firstEmpty(nr))}});
+
+$('bChk').onclick=()=>{let wrong=0,empty=0;W.forEach((w,r)=>w.a.split('').forEach((ch,i)=>{if(!val[r][i])empty++;else if(val[r][i]!==ch){bad[r][i]=true;wrong++}}));
+ setMsg(wrong?`${wrong} ${wrong===1?'literă greșită':'litere greșite'}, marcate cu roșu.`:empty?`Tot ce ai scris e corect. Mai ai ${empty} ${empty===1?'căsuță':'căsuțe'}.`:'Totul e corect!');draw();focusKb()};
+$('bHint').onclick=()=>{if(won)return;go();const{r,i}=cur;val[r][i]=W[r].a[i];rev[r][i]=true;bad[r][i]=false;
+ const j=val[r].findIndex((v,x)=>v!==W[r].a[x]);if(j>=0)cur.i=j;draw();focusKb()};
+$('bWord').onclick=()=>{if(won)return;go();const r=cur.r;W[r].a.split('').forEach((ch,i)=>{if(val[r][i]!==ch){val[r][i]=ch;rev[r][i]=true}bad[r][i]=false});draw();focusKb()};
+let armed=null;
+$('bReset').onclick=()=>{const b=$('bReset');if(!armed){b.textContent='Sigur? Apasă din nou';armed=setTimeout(()=>{armed=null;b.textContent='Șterge tot'},3000);return}
+ clearTimeout(armed);armed=null;b.textContent='Șterge tot';stop();
+ val=W.map(w=>Array(w.a.length).fill(''));rev=W.map(w=>Array(w.a.length).fill(false));bad=W.map(w=>Array(w.a.length).fill(false));
+ secs=0;won=false;cur={r:0,i:0};setMsg('Rebusul a fost șters. Succes!');draw();focusKb()};
+$('wClose').onclick=()=>$('win').classList.remove('show');
+$('win').addEventListener('click',e=>{if(e.target.id==='win')$('win').classList.remove('show')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('win').classList.remove('show');
+ else if(document.activeElement===document.body&&/^[a-zăâîșşțţ]$/i.test(e.key)){e.preventDefault();put(norm(e.key));focusKb()}});
+if(secs&&!won){$('tm').textContent=fmt(secs)}
+cur={r:0,i:firstEmpty(0)};draw();
+}
+</script>
+</body>
+</html>
